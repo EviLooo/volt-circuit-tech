@@ -1,7 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:vitrine_app/app.dart';
 
 void main() {
@@ -13,7 +13,19 @@ void main() {
       url: 'https://course.example',
       publishableKey: 'test-key',
       accessToken: () async => 'test-token',
-      httpClient: MockClient((request) async => respond(request)),
+      authOptions: const FlutterAuthClientOptions(
+        persistSession: false,
+        pkceAsyncStorage: _TestStorage(),
+      ),
+      httpClient: MockClient((request) async {
+        final response = respond(request);
+        return http.Response(
+          response.body,
+          response.statusCode,
+          headers: response.headers,
+          request: request,
+        );
+      }),
     );
   });
   tearDownAll(() => Supabase.instance.dispose());
@@ -93,4 +105,17 @@ void main() {
     expect(find.text('All categories'), findsOneWidget);
     expect(find.text('invalid'), findsNothing);
   });
+}
+
+class _TestStorage extends GotrueAsyncStorage {
+  const _TestStorage();
+
+  @override
+  Future<String?> getItem({required String key}) async => null;
+
+  @override
+  Future<void> setItem({required String key, required String value}) async {}
+
+  @override
+  Future<void> removeItem({required String key}) async {}
 }
