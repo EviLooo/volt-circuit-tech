@@ -17,12 +17,8 @@ Future<void> main() async {
     return;
   }
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
-  runApp(MultiProvider(
-    providers: [
-      ChangeNotifierProvider(create: (_) => AuthProvider()),
-      ChangeNotifierProvider(create: (_) => FavoritesProvider()),
-      ChangeNotifierProvider(create: (_) => CartProvider()),
-    ],
+  runApp(ChangeNotifierProvider(
+    create: (_) => AuthProvider(),
     child: const VitrineApp(),
   ));
 }
@@ -31,17 +27,28 @@ class VitrineApp extends StatelessWidget {
   const VitrineApp({super.key});
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Volt Circuit Tech',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
-      // Rebuilds on every login and logout. Supabase saves the session,
-      // so the user stays logged in after closing the app (FR1).
-      home: StreamBuilder<AuthState>(
-        stream: supabase.auth.onAuthStateChange,
-        builder: (context, _) =>
-            supabase.auth.currentSession == null ? const LoginScreen() : const HomeShell(),
-      ),
+    return StreamBuilder<AuthState>(
+      stream: supabase.auth.onAuthStateChange,
+      builder: (context, _) {
+        final user = supabase.auth.currentUser;
+        final app = MaterialApp(
+          title: 'Volt Circuit Tech',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+          home: user == null ? const LoginScreen() : const HomeShell(),
+        );
+        if (user == null) return app;
+
+        // Share data across routes only for the signed-in customer.
+        return MultiProvider(
+          key: ValueKey(user.id),
+          providers: [
+            ChangeNotifierProvider(create: (_) => CartProvider()..load()),
+            ChangeNotifierProvider(create: (_) => FavoritesProvider()..load()),
+          ],
+          child: app,
+        );
+      },
     );
   }
 }
@@ -54,25 +61,19 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int index = 0;
-  static const pages = [
-    VitrineListScreen(), SearchScreen(), FavoritesScreen(), CartScreen(), OrdersScreen(),
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    // Load this user's favorites and cart once after login.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<FavoritesProvider>().load();
-      context.read<CartProvider>().load();
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
-    final cartCount = context.watch<CartProvider>().count;
+    final cartCount = context.select((CartProvider cart) => cart.count);
+    final orderRevision = context.select((CartProvider cart) => cart.orderRevision);
     return Scaffold(
-      body: IndexedStack(index: index, children: pages),
+      body: IndexedStack(index: index, children: [
+        const VitrineListScreen(),
+        const SearchScreen(),
+        const FavoritesScreen(),
+        const CartScreen(),
+        OrdersScreen(key: ValueKey(orderRevision)),
+      ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (i) => setState(() => index = i),

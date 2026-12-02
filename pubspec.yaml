@@ -41,6 +41,7 @@ dependencies:
   intl: ^0.20.3
 
 dev_dependencies:
+  http: ^1.6.0
   flutter_test:
     sdk: flutter
 

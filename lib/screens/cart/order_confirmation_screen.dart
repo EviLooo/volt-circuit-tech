@@ -12,7 +12,7 @@ class OrderConfirmationScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.check_circle, size: 100, color: Colors.green),
@@ -22,7 +22,7 @@ class OrderConfirmationScreen extends StatelessWidget {
               Text('Request #${order.shortId}', style: text.titleMedium),
               Text('${order.items.length} products, ${money(order.totalAmount)}'),
               const SizedBox(height: 8),
-              const Chip(label: Text('Status: Pending')),
+              StatusChip(status: order.status),
               const SizedBox(height: 8),
               const Text('No payment needed. The seller will review your request.',
                   textAlign: TextAlign.center),

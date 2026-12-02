@@ -15,6 +15,7 @@ class _VitrineDetailScreenState extends State<VitrineDetailScreen> {
   String? selectedCategory; // null = All
   bool loading = true;
   String? error;
+  int _request = 0;
 
   @override
   void initState() {
@@ -22,34 +23,35 @@ class _VitrineDetailScreenState extends State<VitrineDetailScreen> {
     _loadAll();
   }
 
-  Future<void> _loadAll() async {
-    setState(() { loading = true; error = null; });
-    try {
-      final rows = await supabase.from('categories').select()
-          .eq('is_active', true).order('name');
-      categories = rows.map((j) => ProductCategory.fromJson(j)).toList();
-      await _fetchProducts();
-    } catch (e) {
-      error = friendlyError(e);
-    }
-    if (mounted) setState(() => loading = false);
-  }
+  Future<void> _loadAll() => _pick(selectedCategory, reloadCategories: true);
 
-  Future<void> _fetchProducts() async {
-    var query = supabase.from('products').select('*, category:categories(name)');
-    if (selectedCategory != null) query = query.eq('category_id', selectedCategory!);
-    final rows = await query.order('created_at', ascending: false);
-    products = rows.map((j) => Product.fromJson(j)).toList();
-  }
-
-  Future<void> _pick(String? categoryId) async {
+  Future<void> _pick(String? categoryId, {bool reloadCategories = false}) async {
+    final request = ++_request;
     setState(() { selectedCategory = categoryId; loading = true; error = null; });
     try {
-      await _fetchProducts();
+      var nextCategories = categories;
+      if (reloadCategories) {
+        final rows = await supabase.from('categories').select()
+            .eq('is_active', true).order('name');
+        if (!mounted || request != _request) return;
+        nextCategories = rows.map(ProductCategory.fromJson).toList();
+      }
+      var query = supabase.from('products').select('*, category:categories(name)');
+      if (categoryId != null) query = query.eq('category_id', categoryId);
+      final rows = await query.order('created_at', ascending: false);
+      if (!mounted || request != _request) return;
+      setState(() {
+        categories = nextCategories;
+        products = rows.map(Product.fromJson).toList();
+        loading = false;
+      });
     } catch (e) {
-      error = friendlyError(e);
+      if (!mounted || request != _request) return;
+      setState(() {
+        error = friendlyError(e);
+        loading = false;
+      });
     }
-    if (mounted) setState(() => loading = false);
   }
 
   void _showContact() {
@@ -73,7 +75,7 @@ class _VitrineDetailScreenState extends State<VitrineDetailScreen> {
         child: ChoiceChip(
           label: Text(label),
           selected: selectedCategory == id,
-          onSelected: (_) => _pick(id),
+          onSelected: loading && categories.isEmpty ? null : (_) => _pick(id),
         ),
       );
 

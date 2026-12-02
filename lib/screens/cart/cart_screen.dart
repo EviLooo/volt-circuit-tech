@@ -30,7 +30,7 @@ class CartScreen extends StatelessWidget {
     final ok = await _confirm(context, 'Submit this request?',
         '${cart.count} items, ${money(cart.total)}.\nNo payment needed. The seller will review your request.',
         'Submit');
-    if (!ok || !context.mounted) return;
+    if (!ok || !context.mounted || cart.updating || cart.error != null) return;
     try {
       final order = await cart.submit();
       if (!context.mounted) return;
@@ -44,7 +44,7 @@ class CartScreen extends StatelessWidget {
   Future<void> _clear(BuildContext context) async {
     final cart = context.read<CartProvider>();
     final ok = await _confirm(context, 'Empty the cart?', 'All items will be removed.', 'Empty');
-    if (!ok) return;
+    if (!ok || !context.mounted) return;
     final err = await cart.clear();
     if (err != null && context.mounted) showMessage(context, err);
   }
@@ -56,7 +56,7 @@ class CartScreen extends StatelessWidget {
     Widget body;
     if (cart.loading && cart.items.isEmpty) {
       body = const LoadingView();
-    } else if (cart.error != null && cart.items.isEmpty) {
+    } else if (cart.error != null) {
       body = ErrorView(message: cart.error!, onRetry: cart.load);
     } else if (cart.items.isEmpty) {
       body = const EmptyView(icon: Icons.shopping_cart_outlined,
@@ -64,7 +64,7 @@ class CartScreen extends StatelessWidget {
     } else {
       body = RefreshIndicator(
         onRefresh: cart.load,
-        child: ListView(children: [
+        child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
           if (cart.busy) const LinearProgressIndicator(),
           for (final item in cart.items) CartItemTile(item: item),
           const SizedBox(height: 8),
@@ -75,10 +75,10 @@ class CartScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('My cart'), actions: [
         if (cart.items.isNotEmpty)
           IconButton(icon: const Icon(Icons.delete_sweep_outlined), tooltip: 'Empty cart',
-              onPressed: cart.busy ? null : () => _clear(context)),
+              onPressed: cart.updating || cart.error != null ? null : () => _clear(context)),
       ]),
       body: body,
-      bottomNavigationBar: cart.items.isEmpty
+      bottomNavigationBar: cart.items.isEmpty || cart.error != null
           ? null
           : SafeArea(
               child: Padding(
@@ -94,7 +94,7 @@ class CartScreen extends StatelessWidget {
                     child: FilledButton.icon(
                       icon: const Icon(Icons.send),
                       label: const Text('Submit request'),
-                      onPressed: cart.busy ? null : () => _submit(context),
+                      onPressed: cart.updating ? null : () => _submit(context),
                     ),
                   ),
                 ]),
@@ -133,17 +133,20 @@ class CartItemTile extends StatelessWidget {
               Text('${money(item.price)} each', style: Theme.of(context).textTheme.bodySmall),
               if (!item.isAvailable)
                 const Text('Out of stock - please remove', style: TextStyle(color: Colors.red)),
-              Row(children: [
+              Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                 IconButton(
                   icon: const Icon(Icons.remove_circle_outline),
-                  onPressed: cart.busy ? null : () => run(cart.setQuantity(item, item.quantity - 1)),
+                  tooltip: 'Decrease quantity',
+                  onPressed: cart.updating ? null : () => run(cart.setQuantity(item, item.quantity - 1)),
                 ),
                 Text('${item.quantity}', style: Theme.of(context).textTheme.titleMedium),
                 IconButton(
                   icon: const Icon(Icons.add_circle_outline),
-                  onPressed: cart.busy ? null : () => run(cart.setQuantity(item, item.quantity + 1)),
+                  tooltip: 'Increase quantity',
+                  onPressed: cart.updating || !item.isAvailable
+                      ? null
+                      : () => run(cart.setQuantity(item, item.quantity + 1)),
                 ),
-                const Spacer(),
                 Text(money(item.subtotal), style: const TextStyle(fontWeight: FontWeight.bold)),
               ]),
             ]),
@@ -151,7 +154,7 @@ class CartItemTile extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: 'Remove',
-            onPressed: cart.busy ? null : () => run(cart.remove(item)),
+            onPressed: cart.updating ? null : () => run(cart.remove(item)),
           ),
         ]),
       ),

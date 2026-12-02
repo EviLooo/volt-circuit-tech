@@ -14,13 +14,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   late Order order = widget.order;
   Timer? _timer;
   DateTime? lastChecked;
+  bool _refreshing = false;
 
   @override
   void initState() {
     super.initState();
     _reload();
     // Check the status every 15 seconds while this screen is open.
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _checkStatus());
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _reload(silent: true));
   }
 
   @override
@@ -29,26 +30,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     super.dispose();
   }
 
-  Future<void> _reload() async {
+  Future<void> _reload({bool silent = false}) async {
+    if (_refreshing) return;
+    _refreshing = true;
     try {
       final row = await supabase.from('orders')
           .select('*, order_items(*)').eq('id', widget.order.id).single();
-      if (mounted) setState(() { order = Order.fromJson(row); lastChecked = DateTime.now(); });
+      if (!mounted) return;
+      final updated = Order.fromJson(row);
+      if (updated.status != order.status) {
+        showMessage(context, 'Status updated: ${updated.status}');
+      }
+      setState(() {
+        order = updated;
+        lastChecked = DateTime.now();
+      });
     } catch (e) {
-      if (mounted) showMessage(context, friendlyError(e));
-    }
-  }
-
-  Future<void> _checkStatus() async {
-    try {
-      final row = await supabase.from('orders')
-          .select('id, status, updated_at').eq('id', order.id).single();
-      final newStatus = str(row['status']);
-      if (!mounted || newStatus.isEmpty) return;
-      if (newStatus != order.status) showMessage(context, 'Status updated: $newStatus');
-      setState(() { order = order.copyWith(status: newStatus); lastChecked = DateTime.now(); });
-    } catch (_) {
-      // Stay quiet here; the user can pull down to retry.
+      if (!silent && mounted) showMessage(context, friendlyError(e));
+    } finally {
+      _refreshing = false;
     }
   }
 
@@ -56,10 +56,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text('Request #${order.shortId}')),
+      appBar: AppBar(
+        title: Text('Request #${order.shortId}'),
+        actions: [
+          IconButton(icon: const Icon(Icons.refresh), tooltip: 'Refresh request', onPressed: _reload),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _reload,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
           Row(children: [
             Text('Status', style: text.titleLarge),
             const Spacer(),

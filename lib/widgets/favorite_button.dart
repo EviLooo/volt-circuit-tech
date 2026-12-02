@@ -9,14 +9,15 @@ class FavoriteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fav = context.watch<FavoritesProvider>().isFavorite(product.id);
+    final favorites = context.watch<FavoritesProvider>();
+    final fav = favorites.isFavorite(product.id);
     return IconButton(
       visualDensity: VisualDensity.compact,
       icon: Icon(fav ? Icons.favorite : Icons.favorite_border,
           color: fav ? Colors.red : Colors.grey.shade800),
       tooltip: fav ? 'Remove from favorites' : 'Add to favorites',
-      onPressed: () async {
-        final err = await context.read<FavoritesProvider>().toggle(product);
+      onPressed: favorites.loading || favorites.saving ? null : () async {
+        final err = await favorites.toggle(product);
         if (!context.mounted) return;
         showMessage(context, err ?? (fav ? 'Removed from favorites' : 'Added to favorites'));
       },
