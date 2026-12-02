@@ -8,11 +8,13 @@ Flutter starter app for SWE 483, Group 02. The app uses the course Supabase API 
 2. Clone this repository and open its root folder in Android Studio.
 3. Copy `supabase.example.json` to `local.supabase.json`. Fill in the two values from the original API guide shared privately with the group. The local file is ignored by Git.
 4. Run `flutter pub get`. Start an emulator from Device Manager or connect an Android phone.
-5. Select **Vitrine App (course API)** in Android Studio and press **Run**. From a terminal, use:
+5. Open **Terminal** in Android Studio and run:
 
    ```sh
    flutter run --dart-define-from-file=local.supabase.json
    ```
+
+The shared **Vitrine App (course API)** run configuration uses the same settings. If the Flutter plugin reports that the entry point is outside the project, use the terminal command above.
 
 Sign in with the GRP02 customer account from the private course materials.
 
