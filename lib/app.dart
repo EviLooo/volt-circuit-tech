@@ -1,5 +1,5 @@
 // lib/app.dart  (Student 1)
-export 'package:supabase_flutter/supabase_flutter.dart' hide toDouble;
+export 'package:supabase_flutter/supabase_flutter.dart' hide toDouble, toInt;
 export 'core/supabase_config.dart';
 export 'core/errors.dart';
 export 'models/models.dart';
