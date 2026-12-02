@@ -30,24 +30,25 @@ class VitrineApp extends StatelessWidget {
   const VitrineApp({super.key});
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Volt Circuit Tech',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
-      // Rebuilds on every login and logout. Supabase saves the session,
-      // so the user stays logged in after closing the app (FR1).
-      home: StreamBuilder<AuthState>(
-        stream: supabase.auth.onAuthStateChange,
-        builder: (context, _) {
-          final user = supabase.auth.currentUser;
-          if (user == null) return const LoginScreen();
-          return ChangeNotifierProvider(
-            key: ValueKey(user.id),
-            create: (_) => CartProvider()..load(),
-            child: const HomeShell(),
-          );
-        },
-      ),
+    return StreamBuilder<AuthState>(
+      stream: supabase.auth.onAuthStateChange,
+      builder: (context, _) {
+        final user = supabase.auth.currentUser;
+        final app = MaterialApp(
+          title: 'Volt Circuit Tech',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+          home: user == null ? const LoginScreen() : const HomeShell(),
+        );
+        if (user == null) return app;
+
+        // Keep the cart available on pushed routes and discard it on logout.
+        return ChangeNotifierProvider(
+          key: ValueKey(user.id),
+          create: (_) => CartProvider()..load(),
+          child: app,
+        );
+      },
     );
   }
 }
