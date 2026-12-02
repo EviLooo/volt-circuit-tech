@@ -1,0 +1,23 @@
+// lib/app.dart  (Student 1)
+export 'package:supabase_flutter/supabase_flutter.dart' hide toDouble;
+export 'core/supabase_config.dart';
+export 'core/errors.dart';
+export 'models/models.dart';
+export 'widgets/common.dart';
+export 'widgets/product_card.dart';
+export 'widgets/favorite_button.dart';
+export 'providers/auth_provider.dart';
+export 'providers/favorites_provider.dart';
+export 'providers/cart_provider.dart';
+export 'screens/auth/login_screen.dart';
+export 'screens/auth/register_screen.dart';
+export 'screens/auth/profile_screen.dart';
+export 'screens/vitrines/vitrine_list_screen.dart';
+export 'screens/vitrines/vitrine_detail_screen.dart';
+export 'screens/vitrines/product_detail_screen.dart';
+export 'screens/search/search_screen.dart';
+export 'screens/favorites/favorites_screen.dart';
+export 'screens/cart/cart_screen.dart';
+export 'screens/cart/order_confirmation_screen.dart';
+export 'screens/orders/orders_screen.dart';
+export 'screens/orders/order_detail_screen.dart';

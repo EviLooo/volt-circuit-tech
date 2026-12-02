@@ -1,0 +1,274 @@
+{
+  "info": {
+    "name": "SWE 483 - Vitrine Mobile API",
+    "description": "Complete Postman collection for the SWE 483 Vitrine Application Backend on Supabase.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "BASE_URL",
+      "value": "https://YOUR_PROJECT.supabase.co",
+      "type": "string"
+    },
+    {
+      "key": "ANON_KEY",
+      "value": "YOUR_SUPABASE_ANON_KEY",
+      "type": "string"
+    },
+    {
+      "key": "ACCESS_TOKEN",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Login (Customer GRP01)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"student@example.com\",\n  \"password\": \"YOUR_TEST_PASSWORD\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/auth/v1/token?grant_type=password",
+              "host": ["{{BASE_URL}}"],
+              "path": ["auth", "v1", "token"],
+              "query": [{ "key": "grant_type", "value": "password" }]
+            }
+          }
+        },
+        {
+          "name": "Register Customer (with Group Code)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"student@example.com\",\n  \"password\": \"StudentPass2026!\",\n  \"data\": {\n    \"full_name\": \"New Student\",\n    \"group_code\": \"GRP01\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/auth/v1/signup",
+              "host": ["{{BASE_URL}}"],
+              "path": ["auth", "v1", "signup"]
+            }
+          }
+        },
+        {
+          "name": "Get Current Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/rest/v1/profiles?select=*",
+              "host": ["{{BASE_URL}}"],
+              "path": ["rest", "v1", "profiles"],
+              "query": [{ "key": "select", "value": "*" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Vitrine",
+      "item": [
+        {
+          "name": "Get My Group Vitrine",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/rest/v1/vitrines?select=*",
+              "host": ["{{BASE_URL}}"],
+              "path": ["rest", "v1", "vitrines"],
+              "query": [{ "key": "select", "value": "*" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Categories & Products",
+      "item": [
+        {
+          "name": "Get Categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/rest/v1/categories?is_active=eq.true&order=name.asc",
+              "host": ["{{BASE_URL}}"],
+              "path": ["rest", "v1", "categories"],
+              "query": [
+                { "key": "is_active", "value": "eq.true" },
+                { "key": "order", "value": "name.asc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Browse Products (with Category)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/rest/v1/products?select=*,category:categories(name)&order=created_at.desc",
+              "host": ["{{BASE_URL}}"],
+              "path": ["rest", "v1", "products"],
+              "query": [
+                { "key": "select", "value": "*,category:categories(name)" },
+                { "key": "order", "value": "created_at.desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search & Filter Products",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/rest/v1/products?name=ilike.*coffee*&is_available=eq.true",
+              "host": ["{{BASE_URL}}"],
+              "path": ["rest", "v1", "products"],
+              "query": [
+                { "key": "name", "value": "ilike.*coffee*" },
+                { "key": "is_available", "value": "eq.true" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Favorites",
+      "item": [
+        {
+          "name": "Get Favorites",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/rest/v1/favorites?select=id,product:products(*)",
+              "host": ["{{BASE_URL}}"],
+              "path": ["rest", "v1", "favorites"],
+              "query": [{ "key": "select", "value": "id,product:products(*)" }]
+            }
+          }
+        },
+        {
+          "name": "Add Favorite",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"<PRODUCT_UUID>\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/rest/v1/favorites",
+              "host": ["{{BASE_URL}}"],
+              "path": ["rest", "v1", "favorites"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Cart & Orders",
+      "item": [
+        {
+          "name": "Get or Create Cart (RPC)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/rest/v1/rpc/get_or_create_cart",
+              "host": ["{{BASE_URL}}"],
+              "path": ["rest", "v1", "rpc", "get_or_create_cart"]
+            }
+          }
+        },
+        {
+          "name": "Submit Order (RPC)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/rest/v1/rpc/submit_order",
+              "host": ["{{BASE_URL}}"],
+              "path": ["rest", "v1", "rpc", "submit_order"]
+            }
+          }
+        },
+        {
+          "name": "Get Orders History",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{ANON_KEY}}" },
+              { "key": "Authorization", "value": "Bearer {{ACCESS_TOKEN}}" }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/rest/v1/orders?order=created_at.desc&select=*,order_items(*)",
+              "host": ["{{BASE_URL}}"],
+              "path": ["rest", "v1", "orders"],
+              "query": [
+                { "key": "order", "value": "created_at.desc" },
+                { "key": "select", "value": "*,order_items(*)" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
