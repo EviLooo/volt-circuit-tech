@@ -51,6 +51,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Future<void> _refresh() async {
+    if (!mounted) return;
     setState(() => _future = _load());
     try { await _future; } catch (_) {}
   }
@@ -72,7 +73,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           if (orders.isEmpty) {
             return RefreshIndicator(
               onRefresh: _refresh,
-              child: ListView(children: const [
+              child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [
                 SizedBox(height: 120),
                 EmptyView(icon: Icons.receipt_long, message: 'No requests yet.\nPull down to refresh.'),
               ]),
@@ -81,6 +82,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           return RefreshIndicator(
             onRefresh: _refresh,
             child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(12),
               itemCount: orders.length,
               itemBuilder: (context, i) {

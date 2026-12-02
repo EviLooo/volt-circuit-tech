@@ -21,7 +21,6 @@ Future<void> main() async {
     providers: [
       ChangeNotifierProvider(create: (_) => AuthProvider()),
       ChangeNotifierProvider(create: (_) => FavoritesProvider()),
-      ChangeNotifierProvider(create: (_) => CartProvider()),
     ],
     child: const VitrineApp(),
   ));
@@ -39,8 +38,15 @@ class VitrineApp extends StatelessWidget {
       // so the user stays logged in after closing the app (FR1).
       home: StreamBuilder<AuthState>(
         stream: supabase.auth.onAuthStateChange,
-        builder: (context, _) =>
-            supabase.auth.currentSession == null ? const LoginScreen() : const HomeShell(),
+        builder: (context, _) {
+          final user = supabase.auth.currentUser;
+          if (user == null) return const LoginScreen();
+          return ChangeNotifierProvider(
+            key: ValueKey(user.id),
+            create: (_) => CartProvider()..load(),
+            child: const HomeShell(),
+          );
+        },
       ),
     );
   }
@@ -54,25 +60,28 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int index = 0;
-  static const pages = [
-    VitrineListScreen(), SearchScreen(), FavoritesScreen(), CartScreen(), OrdersScreen(),
-  ];
 
   @override
   void initState() {
     super.initState();
-    // Load this user's favorites and cart once after login.
+    // Load this user's favorites once after login.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<FavoritesProvider>().load();
-      context.read<CartProvider>().load();
+      if (mounted) context.read<FavoritesProvider>().load();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final cartCount = context.watch<CartProvider>().count;
+    final cartCount = context.select((CartProvider cart) => cart.count);
+    final orderRevision = context.select((CartProvider cart) => cart.orderRevision);
     return Scaffold(
-      body: IndexedStack(index: index, children: pages),
+      body: IndexedStack(index: index, children: [
+        const VitrineListScreen(),
+        const SearchScreen(),
+        const FavoritesScreen(),
+        const CartScreen(),
+        OrdersScreen(key: ValueKey(orderRevision)),
+      ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (i) => setState(() => index = i),

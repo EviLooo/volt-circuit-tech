@@ -8,6 +8,10 @@ class CartProvider extends ChangeNotifier {
   bool loading = false; // first load
   bool busy = false;    // add / update / remove / submit in progress
   String? error;
+  int orderRevision = 0;
+  bool _disposed = false;
+
+  bool get updating => loading || busy;
 
   List<CartItem> get items => cart.items;
   int get count => cart.totalItems;
@@ -15,38 +19,63 @@ class CartProvider extends ChangeNotifier {
   bool get hasUnavailable => items.any((i) => !i.isAvailable);
 
   Future<void> load() async {
+    if (updating) return;
     loading = true;
     error = null;
-    notifyListeners();
+    _notify();
     try {
       await _refresh();
     } catch (e) {
       error = friendlyError(e);
     }
     loading = false;
-    notifyListeners();
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   Future<void> _refresh() async {
     final res = await supabase.rpc('get_or_create_cart');
     final data = res is List ? (res.isEmpty ? null : res.first) : res;
-    cart = data is Map ? Cart.fromJson(Map<String, dynamic>.from(data)) : Cart.empty();
+    if (data is! Map || str(data['cart_id']).isEmpty) {
+      throw StateError('The cart response did not contain a cart ID.');
+    }
+    cart = Cart.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  Future<void> _refreshAfterChange() async {
+    if (_disposed) return;
+    try {
+      await _refresh();
+      error = null;
+    } catch (_) {
+      error = 'Could not refresh the cart. Try again to see the latest items.';
+    }
   }
 
   /// Runs a change, then reloads the cart. Returns an error message or null.
   Future<String?> _change(Future<void> Function() action) async {
+    if (updating) return 'The cart is updating. Try again in a moment.';
+    if (error != null) return 'Refresh the cart before making changes.';
     busy = true;
-    notifyListeners();
+    _notify();
     try {
       await action();
-      await _refresh();
-      error = null;
+      await _refreshAfterChange();
       return null;
     } catch (e) {
       return friendlyError(e);
     } finally {
       busy = false;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -80,17 +109,22 @@ class CartProvider extends ChangeNotifier {
 
   /// Throws on failure (for example CART_EMPTY or PRODUCT_UNAVAILABLE).
   Future<Order> submit() async {
+    if (updating || error != null || items.isEmpty || hasUnavailable) {
+      throw StateError('The cart is not ready to submit.');
+    }
     busy = true;
-    notifyListeners();
+    _notify();
     try {
       final res = await supabase.rpc('submit_order');
       final data = res is List ? res.first : res;
       final order = Order.fromJson(Map<String, dynamic>.from(data as Map));
-      await _refresh(); // the server emptied the cart
+      cart = Cart.empty();
+      orderRevision++;
+      await _refreshAfterChange();
       return order;
     } finally {
       busy = false;
-      notifyListeners();
+      _notify();
     }
   }
 }
