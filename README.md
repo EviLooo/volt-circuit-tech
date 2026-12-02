@@ -21,4 +21,4 @@ Sign in with the GRP02 customer account from the private course materials.
 - [Student API guide](docs/student-api-guide.md) with placeholders for course connection and login details.
 - [Postman collection](docs/vitrine.postman_collection.json). After importing, set `BASE_URL` and `ANON_KEY` from the private guide. In the login request use the GRP02 customer account, replace the password placeholder, then set `ACCESS_TOKEN` from the response.
 
-Run `flutter analyze` before opening a pull request.
+Run `flutter test` and `flutter analyze --no-fatal-infos` before opening a pull request. The starter retains its original Material imports, which Flutter reports as informational deprecations.

@@ -9,7 +9,7 @@ The app includes the Dart starter implementations from the team guide. The four 
 | 3 | Search, filters and favorites | `screens/search/`, `screens/favorites/`, `providers/favorites_provider.dart`, `widgets/favorite_button.dart` |
 | 4 | Cart, request submission, confirmation, order history and tracking | `providers/cart_provider.dart`, `screens/cart/`, `screens/orders/` |
 
-Each student can branch from `main`, work on their assigned files, and open a pull request for review. Coordinate changes to shared models and interfaces on the relevant pull request. Keep credentials and test accounts in the group's private materials.
+Each student can fork the repository, branch from `main`, and open a pull request for review. Students with write access can create branches directly in this repository. Coordinate changes to shared models and interfaces on the relevant pull request. Keep credentials and test accounts in the group's private materials.
 
 ## Demo checklist
 
