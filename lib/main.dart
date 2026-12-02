@@ -17,11 +17,8 @@ Future<void> main() async {
     return;
   }
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
-  runApp(MultiProvider(
-    providers: [
-      ChangeNotifierProvider(create: (_) => AuthProvider()),
-      ChangeNotifierProvider(create: (_) => FavoritesProvider()),
-    ],
+  runApp(ChangeNotifierProvider(
+    create: (_) => AuthProvider(),
     child: const VitrineApp(),
   ));
 }
@@ -42,10 +39,13 @@ class VitrineApp extends StatelessWidget {
         );
         if (user == null) return app;
 
-        // Keep the cart available on pushed routes and discard it on logout.
-        return ChangeNotifierProvider(
+        // Share data across routes only for the signed-in customer.
+        return MultiProvider(
           key: ValueKey(user.id),
-          create: (_) => CartProvider()..load(),
+          providers: [
+            ChangeNotifierProvider(create: (_) => CartProvider()..load()),
+            ChangeNotifierProvider(create: (_) => FavoritesProvider()..load()),
+          ],
           child: app,
         );
       },
@@ -61,15 +61,6 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int index = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    // Load this user's favorites once after login.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<FavoritesProvider>().load();
-    });
-  }
 
   @override
   Widget build(BuildContext context) {

@@ -52,8 +52,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Future<void> _refresh() async {
     if (!mounted) return;
-    setState(() => _future = _load());
-    try { await _future; } catch (_) {}
+    final future = _load();
+    setState(() {
+      _future = future;
+    });
+    try { await future; } catch (_) {}
   }
 
   @override

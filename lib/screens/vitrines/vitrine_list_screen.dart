@@ -23,8 +23,11 @@ class _VitrineListScreenState extends State<VitrineListScreen> {
   }
 
   Future<void> _refresh() async {
-    setState(() => _future = _load());
-    try { await _future; } catch (_) {}
+    final future = _load();
+    setState(() {
+      _future = future;
+    });
+    try { await future; } catch (_) {}
   }
 
   @override

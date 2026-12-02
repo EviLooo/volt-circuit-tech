@@ -7,12 +7,25 @@ class FavoritesProvider extends ChangeNotifier {
   List<Product> get items => _items.values.toList();
   bool isFavorite(String productId) => _items.containsKey(productId);
   bool loading = false;
+  bool saving = false;
+  bool _disposed = false;
   String? error;
 
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   Future<void> load() async {
+    if (loading || saving) return;
     loading = true;
     error = null;
-    notifyListeners();
+    _notify();
     try {
       final rows = await supabase.from('favorites').select('id, product:products(*)');
       _items.clear();
@@ -27,11 +40,14 @@ class FavoritesProvider extends ChangeNotifier {
       error = friendlyError(e);
     }
     loading = false;
-    notifyListeners();
+    _notify();
   }
 
   /// Returns an error message, or null when it worked.
   Future<String?> toggle(Product p) async {
+    if (loading || saving) return 'Favorites are updating.';
+    if (error != null) return 'Open Favorites and retry loading them first.';
+    saving = true;
     final wasFav = isFavorite(p.id);
     // 1. Update the screen instantly.
     if (wasFav) {
@@ -39,7 +55,7 @@ class FavoritesProvider extends ChangeNotifier {
     } else {
       _items[p.id] = p;
     }
-    notifyListeners();
+    _notify();
     // 2. Tell the server.
     try {
       if (wasFav) {
@@ -55,8 +71,10 @@ class FavoritesProvider extends ChangeNotifier {
       } else {
         _items.remove(p.id);
       }
-      notifyListeners();
       return friendlyError(e);
+    } finally {
+      saving = false;
+      _notify();
     }
   }
 }
